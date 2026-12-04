@@ -50,6 +50,35 @@ landing-sinarmas/
 6. **Language Switcher**: English (EN) and Indonesian (ID) toggle.
 7. **Collapsible Accordions**: Interactive Enterprise security audits and FAQ sections.
 8. **CSS Keyframe Animations**: Flowing gradient mesh, star movement, breathing pulses, and glowing borders.
+9. **Chat Widget**: A "Still have more questions?" button below the FAQ opens the chat panel. The floating launcher is hidden by default. The panel has streaming answers, markdown rendering, EN/ID labels, and dark/light theme support (`chat-widget.css` + `chat-widget.js`).
+
+### Connecting the chat bot
+
+The widget talks to a separate Go service at `https://bot.searchpoint.tech`. The URL is set in `index.html` / `index-relative.html` before the widget script loads, and is skipped on localhost so local previews use `http://localhost:8080`:
+
+```html
+<script>
+  if (!/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) {
+    window.SEARCHPOINT_CHAT_API = "https://bot.searchpoint.tech";
+  }
+</script>
+<script defer src="/chat-widget.js"></script>
+```
+
+It can also be overridden with a meta tag:
+
+```html
+<meta name="searchpoint-chat-api" content="https://your-bot-host" />
+```
+
+With no URL configured outside localhost, the widget stays visible and shows a "not connected" notice.
+
+The backend must expose:
+
+- `POST /api/chat` — JSON `{ "message": "...", "stream": true }`, responds with `text/event-stream` (`data: {"delta":"..."}`, then `data: {"done":true,...}`).
+- `GET /api/chat/history` — responds with `{ "messages": [{ "role": "user"|"assistant", "content": "..." }] }`.
+
+Both use the `session_id` cookie, so the widget sends `credentials: "include"`. The backend must allow CORS from `https://searchpoint.tech` (`ALLOWED_ORIGINS`) and, if it sits on a different site, set `COOKIE_SAME_SITE=none` with `COOKIE_SECURE=true`.
 
 ---
 
